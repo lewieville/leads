@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Business Viewer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f9f9f9;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #1D503A;
+    }
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input[type="file"], input[type="text"] {
+      padding: 10px;
+      margin: 10px 0;
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #1D503A;
+      color: #FFEBD0;
+    }
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+    a {
+      color: #1D503A;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 768px) {
+      th, td {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Business CSV Viewer</h1>
+    <input type="file" id="csvFile" accept=".csv">
+    <input type="text" id="filter" placeholder="Filter by any keyword...">
+
+    <table id="table">
+      <thead>
+        <tr>
+          <th>Business Name</th>
+          <th>Phone</th>
+          <th>Address</th>
+          <th>Rating</th>
+          <th>City</th>
+          <th>State</th>
+          <th>Website Exists</th>
+          <th>Website</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    const csvFileInput = document.getElementById("csvFile");
+    const tableBody = document.querySelector("#table tbody");
+    const filterInput = document.getElementById("filter");
+    let csvData = [];
+
+    // Parse CSV file
+    csvFileInput.addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        csvData = CSVToArray(text);
+        renderTable(csvData);
+      };
+      reader.readAsText(file);
+    });
+
+    // Filter table
+    filterInput.addEventListener("input", function() {
+      const keyword = filterInput.value.toLowerCase();
+      const filtered = csvData.filter(row => 
+        row.some(cell => cell.toLowerCase().includes(keyword))
+      );
+      renderTable(filtered);
+    });
+
+    // Render table
+    function renderTable(data) {
+      tableBody.innerHTML = "";
+      data.forEach(row => {
+        const tr = document.createElement("tr");
+        row.forEach((cell, i) => {
+          const td = document.createElement("td");
+          if (i === 7 && row[6].toLowerCase() === "true") {
+            td.innerHTML = `<a href="${cell}" target="_blank">Visit</a>`;
+          } else {
+            td.textContent = cell;
+          }
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // Simple CSV parser
+    function CSVToArray(strData, strDelimiter = ",") {
+      const pattern = new RegExp(
+        (
+          "(\\" + strDelimiter + "|\\r?\\n|\\r|^)" +
+          "(?:\"([^\"]*(?:\"\"[^\"]*)*)\"|" +
+          "([^\"\\" + strDelimiter + "\\r\\n]*))"
+        ),
+        "gi"
+      );
+
+      let data = [[]];
+      let matches = null;
+      while ((matches = pattern.exec(strData))) {
+        const matchedDelimiter = matches[1];
+        if (matchedDelimiter.length && matchedDelimiter !== strDelimiter) {
+          data.push([]);
+        }
+        let matchedValue = matches[2] ? matches[2].replace(/""/g, '"') : matches[3];
+        data[data.length - 1].push(matchedValue);
+      }
+      return data.slice(1); // skip header
+    }
+  </script>
+</body>
+</html>
